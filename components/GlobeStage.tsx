@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { City } from "@/lib/world";
 
 type Props = {
@@ -24,6 +24,7 @@ type GlobeApi = {
 export default function GlobeStage({ cities, showRoutes, autoRotate, onCitySelect, flyTo }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<GlobeApi | null>(null);
+  const [err, setErr] = useState<string | null>(null);
   const citiesRef = useRef(cities);
   citiesRef.current = cities;
   const selectRef = useRef(onCitySelect);
@@ -35,6 +36,7 @@ export default function GlobeStage({ cities, showRoutes, autoRotate, onCitySelec
     let ro: ResizeObserver | null = null;
 
     (async () => {
+      try {
       const [{ default: Globe }, topojson, { feature }, THREE] = await Promise.all([
         import("globe.gl"),
         import("world-atlas/land-110m.json"),
@@ -66,7 +68,7 @@ export default function GlobeStage({ cities, showRoutes, autoRotate, onCitySelec
         }
       }
 
-      const globe = (Globe as unknown as (el: HTMLElement) => GlobeApi)(wrapRef.current)
+      const globe = new (Globe as unknown as new (el: HTMLElement) => GlobeApi)(wrapRef.current)
         .backgroundColor("rgba(0,0,0,0)")
         .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg")
         .bumpImageUrl("https://unpkg.com/three-globe/example/img/earth-topology.png")
@@ -151,6 +153,10 @@ export default function GlobeStage({ cities, showRoutes, autoRotate, onCitySelec
       ro.observe(wrapRef.current);
 
       globeRef.current = globe;
+      } catch (e) {
+        console.error("Globe init failed:", e);
+        setErr(String(e));
+      }
     })();
 
     return () => {
@@ -182,5 +188,16 @@ export default function GlobeStage({ cities, showRoutes, autoRotate, onCitySelec
     globeRef.current.pointOfView({ lat: flyTo.lat, lng: flyTo.lng, altitude: 0.5 }, 1100);
   }, [flyTo]);
 
+  if (err) {
+    return (
+      <div className="flex h-full w-full items-center justify-center px-8 text-center">
+        <p className="max-w-md text-xs leading-relaxed text-dim">
+          The globe failed to load on this device.
+          <br />
+          <span className="text-red-300/80">{err.slice(0, 160)}</span>
+        </p>
+      </div>
+    );
+  }
   return <div ref={wrapRef} className="h-full w-full cursor-grab active:cursor-grabbing" />;
 }

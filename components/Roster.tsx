@@ -117,7 +117,10 @@ export default function Roster({
               </span>
             </span>
             <span className="shrink-0 text-right">
-              <span className="block font-display text-[13px] font-bold tabular-nums text-ice/90">
+              <span
+                suppressHydrationWarning
+                className="block font-display text-[13px] font-bold tabular-nums text-ice/90"
+              >
                 {localTime(m.tz, now)}
               </span>
               <a
