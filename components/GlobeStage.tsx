@@ -60,11 +60,12 @@ export default function GlobeStage({ cities, showRoutes, autoRotate, onCitySelec
       for (let lat = -75; lat <= 75; lat += 15) {
         for (let lng = -180; lng < 180; lng += 15) {
           const checker = ((lat / 15 + lng / 15) % 2 + 2) % 2;
-          let o = checker === 0 ? 0.05 : 0.02;
+          let o = checker === 0 ? 0.045 : 0.018;
           const r = rand();
-          if (r > 0.9) o = 0.16;
-          else if (r > 0.78) o = 0.1;
-          tiles.push({ lat: lat, lng: lng + 7.5, alt: 0.001, o });
+          if (r > 0.9) o = 0.085;
+          else if (r > 0.78) o = 0.06;
+          // Lifted off the surface to avoid z-fighting shimmer while spinning
+          tiles.push({ lat: lat, lng: lng + 7.5, alt: 0.008, o });
         }
       }
 
@@ -85,10 +86,11 @@ export default function GlobeStage({ cities, showRoutes, autoRotate, onCitySelec
         .tileUseGlobeProjection(true)
         .tileMaterial((d: { o: number }) => {
           return new THREE.MeshLambertMaterial({
-            color: "#cdd9f5",
+            color: "#9fb6e8",
             opacity: d.o,
             transparent: true,
-            side: THREE.DoubleSide,
+            depthWrite: false, // never fight the globe surface for depth
+            side: THREE.FrontSide,
           });
         })
         .onTileClick((t: { lat: number; lng: number }) => {
@@ -98,8 +100,8 @@ export default function GlobeStage({ cities, showRoutes, autoRotate, onCitySelec
         .polygonsData(land.features)
         .polygonCapColor(() => "rgba(0,0,0,0)")
         .polygonSideColor(() => "rgba(0,0,0,0)")
-        .polygonStrokeColor(() => "rgba(212,175,55,0.28)")
-        .polygonAltitude(0.002)
+        .polygonStrokeColor(() => "rgba(212,175,55,0.22)")
+        .polygonAltitude(0.004)
         // member pins
         .htmlElementsData(citiesRef.current as unknown as object[])
         .htmlLat((d: City) => d.lat)
