@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Roster from "@/components/Roster";
+import LaunchPad from "@/components/LaunchPad";
 import { TopNav, BrandPanel, Toggles, CityCard } from "@/components/Chrome";
 import { MEMBERS, groupByCity, type City, type Member } from "@/lib/world";
 
@@ -81,6 +82,7 @@ export default function WorldPage() {
             flyTo={flyTo}
           />
           {selected && <CityCard city={selected} onClose={() => setSelected(null)} />}
+          <LaunchPad />
           <BrandPanel memberCount={MEMBERS.length} countryCount={countryCount} />
           <Toggles
             showRoutes={showRoutes}

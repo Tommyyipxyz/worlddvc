@@ -157,6 +157,57 @@ body {
   background: rgba(150, 170, 220, 0.08);
 }
 
+/* ---- Moon + rocket launch theater ---- */
+.moon {
+  position: relative;
+  background:
+    radial-gradient(circle at 32% 28%, #f4f1e6 0%, #d9d4c4 38%, #a9a394 68%, #6f6a5e 100%);
+  box-shadow:
+    0 0 34px rgba(244, 241, 230, 0.28),
+    0 0 90px rgba(212, 175, 55, 0.10),
+    inset -14px -10px 30px rgba(0, 0, 0, 0.45);
+}
+.crater {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #b7b1a1, #8d8779 70%);
+  box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.35);
+  opacity: 0.85;
+}
+.moon-flash {
+  position: absolute;
+  right: -4px;
+  top: 38%;
+  width: 46px;
+  height: 46px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(242, 204, 96, 0.95) 0%, rgba(242, 204, 96, 0) 70%);
+  animation: moonflash 0.7s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes moonflash {
+  0% { transform: scale(0.3); opacity: 1; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.rocket-flame {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 7px;
+  height: 26px;
+  transform: translate(-50%, -6px);
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, rgba(242, 204, 96, 0.95), rgba(255, 120, 40, 0.75), transparent);
+  filter: blur(1px);
+  animation: flame 0.18s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes flame {
+  from { height: 20px; opacity: 0.8; }
+  to { height: 30px; opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cloud { animation: none; }
+  .rocket-flame { animation: none; }
 }
