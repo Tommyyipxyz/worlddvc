@@ -23,88 +23,87 @@ const MOON = { x: 34, y: 84, size: 96 };
 
 type Phase = "idle" | "flying" | "landed";
 
-export default function LaunchPad() {
+/** cardHidden: parent sets this while another popup (city card) owns the slot. */
+export default function LaunchPad({ cardHidden = false }: { cardHidden?: boolean }) {
   const [phase, setPhase] = useState<Phase>("idle");
-  const [shipIdx, setShipIdx] = useState(-1);
+  const [idx, setIdx] = useState(0);
+  const [launchNo, setLaunchNo] = useState(0); // increments per launch — drives remounts
   const [shipped, setShipped] = useState(0);
   const [flash, setFlash] = useState(false);
-  const [cardVisible, setCardVisible] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
 
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const glyphRef = useRef<HTMLDivElement>(null);
-  const idxRef = useRef(0);
 
+  // Scheduler: first launch after a short beat, then a steady loop
   useEffect(() => {
-    let cancelled = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-
-    function launch() {
-      if (cancelled) return;
-      const idx = idxRef.current % SHIPS.length;
-      idxRef.current += 1;
-      setShipIdx(idx);
-      setCardVisible(false);
+    let n = 0;
+    const fire = () => {
+      setIdx(n % SHIPS.length);
+      n += 1;
+      setDismissed(false);
+      setLaunchNo((v) => v + 1);
       setPhase("flying");
-
-      // next frame: run the flight animation
-      requestAnimationFrame(() => {
-        const outer = outerRef.current;
-        const inner = innerRef.current;
-        const glyph = glyphRef.current;
-        if (!outer || !inner || !glyph) return;
-
-        // Launch from the globe's lower limb, land on the moon
-        const startX = Math.max(window.innerWidth * 0.34, 260);
-        const startY = window.innerHeight * 0.74;
-        const endX = MOON.x + MOON.size * 0.62;
-        const endY = MOON.y + MOON.size * 0.55;
-
-        outer.style.left = `${startX}px`;
-        outer.style.top = `${startY}px`;
-
-        const dx = endX - startX;
-        const dy = endY - startY;
-
-        // Curved arc: X eases in, Y rises fast then cruises
-        const ax = outer.animate(
-          [{ transform: "translateX(0px)" }, { transform: `translateX(${dx}px)` }],
-          { duration: FLIGHT_MS, easing: "cubic-bezier(0.5,0.05,0.6,1)", fill: "forwards" }
-        );
-        inner.animate(
-          [{ transform: "translateY(0px)" }, { transform: `translateY(${dy}px)` }],
-          { duration: FLIGHT_MS, easing: "cubic-bezier(0.25,0.75,0.45,1)", fill: "forwards" }
-        );
-        glyph.animate(
-          [
-            { transform: "rotate(-45deg) scale(1)" },
-            { transform: "rotate(-80deg) scale(0.85)", offset: 0.45 },
-            { transform: "rotate(-118deg) scale(0.5)" },
-          ],
-          { duration: FLIGHT_MS, easing: "ease-in-out", fill: "forwards" }
-        );
-
-        ax.onfinish = () => {
-          if (cancelled) return;
-          setPhase("landed");
-          setFlash(true);
-          setShipped((n) => n + 1);
-          timers.push(setTimeout(() => setFlash(false), 700));
-          timers.push(setTimeout(() => setCardVisible(true), 250));
-        };
-      });
-    }
-
-    timers.push(setTimeout(launch, FIRST_LAUNCH_MS));
-    const loop = setInterval(launch, INTERVAL_MS);
+    };
+    const first = setTimeout(fire, FIRST_LAUNCH_MS);
+    const loop = setInterval(fire, INTERVAL_MS);
     return () => {
-      cancelled = true;
+      clearTimeout(first);
       clearInterval(loop);
-      timers.forEach(clearTimeout);
     };
   }, []);
 
-  const ship = shipIdx >= 0 ? SHIPS[shipIdx % SHIPS.length] : null;
+  // Flight: runs AFTER commit, so the rocket elements are guaranteed mounted
+  useEffect(() => {
+    if (phase !== "flying") return;
+    const outer = outerRef.current;
+    const inner = innerRef.current;
+    const glyph = glyphRef.current;
+    if (!outer || !inner || !glyph) return;
+
+    const startX = Math.max(window.innerWidth * 0.34, 260);
+    const startY = window.innerHeight * 0.74;
+    const endX = MOON.x + MOON.size * 0.62;
+    const endY = MOON.y + MOON.size * 0.55;
+
+    outer.style.left = `${startX}px`;
+    outer.style.top = `${startY}px`;
+
+    const dx = endX - startX;
+    const dy = endY - startY;
+
+    const ax = outer.animate(
+      [{ transform: "translateX(0px)" }, { transform: `translateX(${dx}px)` }],
+      { duration: FLIGHT_MS, easing: "cubic-bezier(0.5,0.05,0.6,1)", fill: "forwards" }
+    );
+    inner.animate(
+      [{ transform: "translateY(0px)" }, { transform: `translateY(${dy}px)` }],
+      { duration: FLIGHT_MS, easing: "cubic-bezier(0.25,0.75,0.45,1)", fill: "forwards" }
+    );
+    glyph.animate(
+      [
+        { transform: "rotate(-45deg) scale(1)" },
+        { transform: "rotate(-80deg) scale(0.85)", offset: 0.45 },
+        { transform: "rotate(-118deg) scale(0.5)" },
+      ],
+      { duration: FLIGHT_MS, easing: "ease-in-out", fill: "forwards" }
+    );
+
+    let flashTimer: ReturnType<typeof setTimeout> | null = null;
+    ax.onfinish = () => {
+      setPhase("landed");
+      setShipped((v) => v + 1);
+      setFlash(true);
+      flashTimer = setTimeout(() => setFlash(false), 700);
+    };
+    return () => {
+      ax.onfinish = null;
+      if (flashTimer) clearTimeout(flashTimer);
+    };
+  }, [phase, launchNo]);
+
+  const ship = SHIPS[idx % SHIPS.length];
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[15]">
@@ -119,9 +118,7 @@ export default function LaunchPad() {
           <span className="crater" style={{ left: "46%", top: "58%", width: 14, height: 14 }} />
           <span className="crater" style={{ left: "70%", top: "62%", width: 9, height: 9 }} />
         </div>
-        {/* landing flash */}
         {flash && <span className="moon-flash" />}
-        {/* tiny flag once something landed */}
         {shipped > 0 && (
           <span className="absolute right-1 top-3 text-sm" aria-hidden="true">
             🚩
@@ -134,7 +131,7 @@ export default function LaunchPad() {
 
       {/* ---- The rocket in flight ---- */}
       {phase === "flying" && (
-        <div ref={outerRef} className="absolute will-change-transform">
+        <div key={`flight-${launchNo}`} ref={outerRef} className="absolute will-change-transform">
           <div ref={innerRef} className="will-change-transform">
             <div ref={glyphRef} className="relative text-3xl will-change-transform">
               <span className="rocket-flame" aria-hidden="true" />
@@ -144,12 +141,11 @@ export default function LaunchPad() {
         </div>
       )}
 
-      {/* ---- Shipped card off the moon ---- */}
-      {ship && phase === "landed" && (
+      {/* ---- Shipped card off the moon (yields the slot to the city card) ---- */}
+      {phase === "landed" && !dismissed && !cardHidden && (
         <div
-          className={`glass pointer-events-auto absolute w-[min(82vw,300px)] rounded-2xl p-4 transition-all duration-500 ${
-            cardVisible ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"
-          }`}
+          key={`card-${launchNo}`}
+          className="glass card-pop pointer-events-auto absolute w-[min(82vw,300px)] rounded-2xl p-4"
           style={{ left: MOON.x + MOON.size + 22, top: MOON.y - 6 }}
         >
           <span className="absolute inset-x-0 top-0 h-[2px] rounded-t-2xl bg-gradient-to-r from-transparent via-gold to-transparent opacity-70" />
@@ -158,7 +154,7 @@ export default function LaunchPad() {
               🚀 JUST SHIPPED
             </span>
             <button
-              onClick={() => setCardVisible(false)}
+              onClick={() => setDismissed(true)}
               className="ml-auto text-xs text-dim transition-colors hover:text-gold"
               aria-label="Dismiss"
             >

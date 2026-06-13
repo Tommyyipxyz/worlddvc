@@ -82,7 +82,7 @@ export default function WorldPage() {
             flyTo={flyTo}
           />
           {selected && <CityCard city={selected} onClose={() => setSelected(null)} />}
-          <LaunchPad />
+          <LaunchPad cardHidden={!!selected} />
           <BrandPanel memberCount={MEMBERS.length} countryCount={countryCount} />
           <Toggles
             showRoutes={showRoutes}

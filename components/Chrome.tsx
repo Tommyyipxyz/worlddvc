@@ -111,7 +111,7 @@ export function Toggles({
 export function CityCard({ city, onClose }: { city: City; onClose: () => void }) {
   const coders = city.members.filter((m) => m.type === "vibe_coder").length;
   return (
-    <div className="glass absolute left-1/2 top-20 z-30 w-[min(92vw,380px)] -translate-x-1/2 rounded-2xl p-5 sm:left-6 sm:translate-x-0">
+    <div className="glass absolute left-1/2 top-52 z-30 w-[min(92vw,380px)] -translate-x-1/2 rounded-2xl p-5 sm:left-[152px] sm:top-[78px] sm:translate-x-0">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-display text-lg font-bold text-ice">

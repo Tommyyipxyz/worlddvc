@@ -206,6 +206,13 @@ body {
   from { height: 20px; opacity: 0.8; }
   to { height: 30px; opacity: 1; }
 }
+.card-pop {
+  animation: cardpop 0.45s ease-out 0.15s both;
+}
+@keyframes cardpop {
+  from { opacity: 0; transform: translateY(-12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .cloud { animation: none; }
